@@ -2,6 +2,10 @@
 
 모든 중요한 변경 사항은 이 파일에 기록됩니다.
 
+## [0.0.0.27] - 2026-12-01
+
+- README에 한국어 ASR 후처리 연계 라이브러리 [`pronunciation-mapper`](https://github.com/hyeonsangjeon/pronunciation-mapper) v2.1.0 링크와 오프라인 36문장 DB 용어 벤치마크 요약을 추가했습니다. 점수 계산과 API는 바뀌지 않았습니다.
+
 ## [0.0.0.26] - 2026-11-26
 
 - README 첫 화면에서 한국어 매뉴얼의 웹 계산기를 바로 열거나 오프라인 HTML을 내려받을 수 있습니다.

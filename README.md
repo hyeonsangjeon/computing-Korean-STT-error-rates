@@ -269,6 +269,14 @@ report = metrics.compare_systems(
 [`test_entity_reference_implementations.py`](https://github.com/hyeonsangjeon/computing-Korean-STT-error-rates/blob/main/test/test_entity_reference_implementations.py)에
 고정했습니다.
 
+### 연계 후처리 구현
+
+- [`pronunciation-mapper`](https://github.com/hyeonsangjeon/pronunciation-mapper) — 한국어 ASR 출력의 DB 고유명사·기술 용어를 허용된 어휘 집합(`db_terms`) 안에서 정규화하는 후처리 라이브러리입니다.
+
+`nlptutti`의 `evaluate_corpus()`와 `evaluate_keywords()`로 `pronunciation-mapper` 적용 전후의
+표준 CER·WER·CRR과 키워드 F1 변화를 재현 가능하게 측정할 수 있습니다. 오프라인 36문장
+DB 용어 벤치마크(`evals/run_stt_cer_eval.py`) 기준 표준 micro CER은 `0.4878`→`0.0216`, 키워드 F1은 `0.3125`→`0.9811`입니다(오교정률 `0.0000`).
+
 ## 라이선스
 
 코드는 [MIT License](https://github.com/hyeonsangjeon/computing-Korean-STT-error-rates/blob/main/LICENSE)로 배포됩니다. 이 저장소는 STT 모델, 가중치,

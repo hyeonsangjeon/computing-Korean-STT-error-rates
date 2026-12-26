@@ -76,6 +76,17 @@ def _verify_console_script():
         ))
         assert score["corpus"]["cer"]["deletions"] == 1
         assert score["corpus"]["crr"]["micro"] == 0.89
+        html_path = root / "한글 리포트.html"
+        subprocess.run([executable, "inspect", "--demo", "--output", str(html_path)], check=True)
+        page = html_path.read_text(encoding="utf-8")
+        assert "nlptutti.hangul/1.0" in page and "오늘 밤 기차로 출발합니다" in page
+        assert "{{REPORT_JSON}}" not in page and "{{SCRIPT_HASH}}" not in page
+        inspected = json.loads(subprocess.check_output(
+            [executable, "inspect", str(ref), str(hyp)], encoding="utf-8"
+        ))
+        assert inspected["metrics"]["cer"] == score["corpus"]["cer"]
+        assert "reference" not in inspected["items"][0]
+        assert metrics.inspect_hangul("밤", "밥")["summary"]["changed_positions"]["final"] == 1
         input_path = root / "비교 입력.json"
         output_dir = root / "비교 결과"
         subprocess.run([executable, "sample", "--output", str(input_path)], check=True)

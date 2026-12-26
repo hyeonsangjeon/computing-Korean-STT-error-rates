@@ -2,6 +2,13 @@
 
 모든 중요한 변경 사항은 이 파일에 기록됩니다.
 
+## [0.0.0.28] - 2026-12-27
+
+- [한글 오류 분석](docs/hangul.md)을 추가했습니다. `inspect_hangul("밤", "밥")`을 실행하면 받침이 `ㅁ`에서 `ㅂ`으로 바뀐 것을 확인할 수 있습니다. 한 글자에서 여러 자모가 바뀌어도 CER에서는 치환 한 건으로 셉니다.
+- `nlptutti inspect ref.txt hyp.txt --output report.html`로 인터넷 연결 없이 열리는 리포트를 만듭니다. 초성·중성·받침과 자주 바뀐 자모를 선택해 해당 발화만 볼 수 있습니다. CSV·JSONL 입력과 JSON 출력도 지원합니다.
+- 사용자 파일은 기본적으로 원문과 발화 ID를 저장하지 않습니다. 자모 조각과 발화별 점수는 남습니다. 원문과 문자 정렬은 `--include-transcripts`를 지정할 때만 담습니다. `--demo`에는 합성 예문이 들어 있습니다.
+- 기존 채점 함수, 정규화 기본값, `score`와 `compare`의 출력 형식은 그대로입니다. 설치할 때 필요한 패키지도 늘지 않았습니다.
+
 ## [0.0.0.27] - 2026-12-01
 
 - README에 한국어 ASR 후처리 연계 라이브러리 [`pronunciation-mapper`](https://github.com/hyeonsangjeon/pronunciation-mapper) v2.1.0 링크와 오프라인 36문장 DB 용어 벤치마크 요약을 추가했습니다. 점수 계산과 API는 바뀌지 않았습니다.

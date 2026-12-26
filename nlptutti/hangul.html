@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{SCRIPT_HASH}}'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>한글 오류 분석 · Nlptutti</title>
+<style>
+* { box-sizing:border-box }
+:root { --ink:#182924; --mute:#54665f; --line:#dbe3df; --accent:#006a51; --soft:#e7f5ed;
+  --initial:#2363b0; --medial:#b44a28; --final:#00785e; --paper:#fbfcfb }
+body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums; word-break:keep-all; overflow-wrap:anywhere }
+header { background:white; border-bottom:1px solid var(--line) }
+nav,main { max-width:1140px; margin:auto; padding:0 32px }
+nav,.row { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:10px }
+nav { min-height:61px; padding-block:10px }
+.brand { display:flex; align-items:center; gap:9px; font-weight:760; font-size:19px }
+.mark { display:grid; place-items:center; width:29px; height:29px; border-radius:6px;
+  background:var(--accent); color:white; font-size:20px; line-height:1 }
+h1,h2,p,dl,dd { margin:0 }
+h1 { font-size:30px; line-height:1.35 }
+h2 { font-size:18px; line-height:1.4 }
+.muted,small,footer { font-size:13px; color:var(--mute) }
+.headline { padding:26px 0 18px; align-items:baseline }
+.headline p { margin-top:5px }
+button,select,input { font:inherit; color:inherit; border:1px solid #b9cbc2; background:white; border-radius:5px;
+  padding:7px 11px; max-width:100%; min-height:36px; font-size:14px }
+button,select,summary { cursor:pointer }
+button:hover,summary:hover { background:#eff6f2 }
+button:disabled { opacity:.45; cursor:default }
+button[aria-pressed=true] { background:var(--soft); color:#00543f; border-color:#68a992 }
+:focus-visible { outline:3px solid #2166bb; outline-offset:2px }
+.stats { display:grid; grid-template-columns:repeat(4,1fr); padding:18px 0;
+  border-block:1px solid var(--line); background:white }
+.stats div { padding:0 22px; border-left:1px solid var(--line) }
+.stats div:first-child { border:0 }
+dt { color:var(--mute); font-size:14px; font-weight:560 }
+dd { font-size:28px; font-weight:680; margin-top:2px }
+.overview { display:grid; grid-template-columns:1fr 1.15fr; gap:48px; padding:27px 0;
+  border-bottom:1px solid var(--line) }
+.overview p { margin:6px 0 15px }
+.overview section { min-width:0 }
+#positions,.pairs { display:grid; gap:5px }
+.position,.pair { display:grid; align-items:center; border:1px solid transparent; background:transparent;
+  padding:6px 9px; font-weight:570; gap:16px; text-align:left }
+.position { grid-template-columns:3em 1fr auto; min-height:43px }
+.position strong { text-align:right; min-width:3em }
+.track { display:block; background:#e8eeeb; border-radius:3px; height:14px; overflow:hidden }
+.bar { display:block; height:100%; background:currentColor; border-radius:3px }
+.initial { color:var(--initial) }
+.medial { color:var(--medial) }
+.final { color:var(--final) }
+.pair { grid-template-columns:3em minmax(7em,1fr) auto; background:white; border-color:var(--line) }
+.pair b { font-size:17px }
+.pair small { text-align:right }
+.pairs { padding:2px }
+#more { margin-top:5px; font-size:13px; color:var(--accent); font-weight:600; background:transparent;
+  border-color:transparent; min-height:30px; padding:3px 5px }
+#more:hover,#clear:hover { text-decoration:underline }
+.notice { color:#8b451f; font-size:13px; font-weight:600 }
+.review { padding:25px 0 12px }
+#total { font-weight:500; font-size:15px; margin-left:6px; color:var(--accent) }
+.controls { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0; align-items:center }
+input { flex:1 1 160px; min-width:0 }
+#clear { border-color:transparent; color:var(--accent); background:transparent; font-weight:600 }
+.grid { display:grid; grid-template-columns:90px minmax(0,1fr) minmax(0,1fr) 85px 85px 18px;
+  gap:16px; padding:13px 16px; align-items:center }
+.grid.head { font-size:13px; color:var(--mute); background:#eef2ef; font-weight:600 }
+.grid span { min-width:0 }
+.grid span:nth-child(4),.grid span:nth-child(5) { text-align:right }
+.entry { background:white; border-bottom:1px solid var(--line) }
+summary { list-style:none }
+summary::-webkit-details-marker { display:none }
+summary::after { content:""; width:7px; height:7px; transform:rotate(45deg);
+  border-right:1.5px solid; border-bottom:1.5px solid; margin:0 auto 4px; color:var(--mute) }
+details[open] summary::after { transform:rotate(225deg); margin:4px auto 0 }
+details[open] summary { background:var(--soft) }
+.utterance { white-space:pre-wrap; unicode-bidi:plaintext }
+.phrase { min-width:0 }
+mark { background:#ffead1; color:#783311; border-radius:2px; font-weight:700 }
+.changes { display:flex; gap:6px; flex-wrap:wrap }
+.tag { padding:2px 6px; border-radius:4px; background:#eff3f2; font-size:13px; font-weight:600 }
+.tag.initial { background:#eaf3ff }
+.tag.medial { background:#fff0e6 }
+.tag.final { background:#e3f4ee }
+.detail { padding:15px 20px; background:white; border-left:3px solid var(--accent) }
+.detail p { margin-bottom:8px }
+.edit { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:5px 0 }
+.edit strong { font-size:18px }
+.alignment { display:flex; flex-wrap:wrap; gap:5px; margin:10px 0 }
+.column { display:grid; background:#f1f4f2; border-radius:4px; text-align:center; padding:4px 7px;
+  font-size:16px; min-width:30px; white-space:pre-wrap; overflow-wrap:anywhere }
+.column span+span { border-top:1px solid #cbd7d0; margin-top:2px; padding-top:2px }
+.column.error { background:#ffedda; color:#833617; font-weight:700; box-shadow:inset 0 -2px #ca662b }
+.empty { padding:22px; background:white; color:var(--mute); text-align:center }
+.pagination { justify-content:center; margin:16px 0 }
+footer { border-top:1px solid var(--line); padding:18px 0 32px }
+footer p { margin-bottom:6px }
+[hidden] { display:none!important }
+@media (max-width:820px) {
+  nav,main { padding-inline:18px }
+  .overview { grid-template-columns:1fr; gap:22px }
+  .stats div { padding:0 12px }
+  .grid { grid-template-columns:65px repeat(2,minmax(0,1fr)) 63px 63px 12px; gap:9px; padding:11px }
+  dd { font-size:22px }
+}
+@media (max-width:650px) {
+  h1 { font-size:25px }
+  .headline { padding:18px 0 14px }
+  .stats { grid-template-columns:repeat(2,1fr); row-gap:14px; padding:13px 0 }
+  .stats div:nth-child(3) { border:0 }
+  .overview { padding:20px 0 }
+  .overview p { margin-bottom:9px }
+  .position { min-height:36px }
+  .pair { gap:5px; padding:6px; grid-template-columns:2.4em minmax(6em,1fr) auto }
+  .pair b { font-size:15px }
+  .pair small { font-size:12px }
+  .grid.head { display:none }
+  .grid { grid-template-columns:1fr auto auto 18px; gap:8px; font-size:14px }
+  .grid>span:nth-child(2),.grid>span:nth-child(3) { grid-column:1/-1; display:flex; gap:8px }
+  .grid>span:nth-child(2)::before,.grid>span:nth-child(3)::before { content:attr(data-label); flex:none;
+    width:4.6em; color:var(--mute); font-size:13px }
+  .grid>span:first-child,.grid>span:nth-child(4),.grid>span:nth-child(5),summary::after { grid-row:1 }
+  .grid>span:nth-child(4)::before,.grid>span:nth-child(5)::before { content:attr(data-label) " "; color:var(--mute) }
+  .detail { padding:12px }
+  .controls input { flex-basis:100% }
+  .controls select { flex:auto }
+}
+@media print {
+  .controls,.pagination,button#clear { display:none }
+  .pairs { max-height:none }
+  .entry { break-inside:avoid }
+}
+</style>
+</head>
+<body>
+<header><nav><div class="brand"><span class="mark" aria-hidden="true">한</span>Nlptutti</div>
+  <span class="muted" id="version"></span></nav></header>
+<main>
+  <div class="headline row">
+    <div><h1>한글 오류 분석</h1><p class="muted" id="settings"></p></div>
+    <span id="privacy" class="notice"></span>
+  </div>
+  <dl class="stats">
+    <div><dt>문자 오류율 · CER</dt><dd id="cer"></dd></div>
+    <div><dt>어절 오류율 · WER</dt><dd id="wer"></dd></div>
+    <div><dt>문자 인식률 · CRR</dt><dd id="crr"></dd></div>
+    <div><dt>한글 음절 치환</dt><dd id="substitutions"></dd></div>
+  </dl>
+  <div class="overview">
+    <section><h2>자모 위치별 변화</h2>
+      <p class="muted" id="coverage"></p>
+      <div id="positions"></div>
+      <p class="muted" id="edits"></p>
+    </section>
+    <section><h2>자주 바뀐 자모</h2>
+      <p class="muted">기준 → 인식 순서입니다. 분모는 같은 위치에 해당 자모가 있던 한글 쌍의 수입니다.</p>
+      <div id="pairs" class="pairs"></div>
+      <button id="more" hidden aria-controls="pairs" aria-expanded="false"></button>
+    </section>
+  </div>
+  <section class="review" aria-labelledby="reviewTitle">
+    <div class="row"><h2 id="reviewTitle">발화별 결과<span id="total" aria-live="polite"></span></h2>
+      <button id="clear" hidden>필터 초기화</button></div>
+    <div class="controls">
+      <select id="filter" aria-label="오류 유형"></select>
+      <select id="order" aria-label="발화 정렬">
+        <option value="number">발화 순서</option><option value="cer">CER 높은 순</option><option value="wer">WER 높은 순</option>
+      </select>
+      <input id="search" type="search" autocomplete="off" spellcheck="false" aria-label="발화 검색">
+    </div>
+    <div class="grid head" id="labels" aria-hidden="true"></div>
+    <div id="rows"></div>
+    <div class="pagination row" id="pagination" hidden>
+      <button id="previous">이전</button><span id="page"></span><button id="next">다음</button>
+    </div>
+  </section>
+  <footer>
+    <p>전체 점수는 편집 횟수를 합산한 값(micro)입니다. 자모는 완성형 한글끼리의 문자 치환만 분석합니다. 한 글자에서 여러 위치가 함께 바뀔 수 있습니다.</p>
+    <p>발음이나 오류 원인을 추정하지 않습니다. 띄어쓰기 등으로 CER가 0이어도 WER는 0보다 클 수 있습니다.</p>
+    <p id="normalization"></p>
+  </footer>
+  <noscript>리포트를 보려면 브라우저에서 JavaScript를 켜세요.</noscript>
+</main>
+<script id="report" type="application/json">{{REPORT_JSON}}</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const report = JSON.parse(el("report").textContent);
+const {metrics, summary, options, items, confusions} = report;
+const detail = options.include_transcripts;
+const parts = {initial:"초성", medial:"중성", final:"받침"};
+const types = {substitute:"치환", delete:"삭제", insert:"삽입"};
+const percent = ratio => (ratio * 100).toFixed(2) + "%";
+const pairText = c => (c.reference || "없음") + " → " + (c.hypothesis || "없음");
+const pairLabel = c => parts[c.position] + " " + pairText(c);
+const text = (tag, value, style) => {
+  const node = document.createElement(tag);
+  node.textContent = value;
+  if (style) node.className = style;
+  return node;
+};
+const filter = el("filter"), search = el("search"), order = el("order");
+const filters = new Map();
+const buttons = new Map();
+const addFilter = (key, label, accepts) => {
+  filters.set(key, accepts);
+  filter.add(new Option(label, key));
+};
+const allChanges = row => row.edits.flatMap(edit => edit.changes);
+addFilter("all", "전체 발화", () => true);
+addFilter("hangul", "한글 치환", row => row.edits.some(e => e.changes.length));
+addFilter("other", "기타 치환", row => row.edits.some(e => e.type === "substitute" && !e.changes.length));
+addFilter("delete", "문자 삭제", row => row.edits.some(e => e.type === "delete"));
+addFilter("insert", "문자 삽입", row => row.edits.some(e => e.type === "insert"));
+addFilter("words", "CER 0 · WER 차이", row => !row.cer && row.wer > 0);
+addFilter("exact", "두 오류율 모두 0", row => !row.cer && !row.wer);
+function control(key, style, count) {
+  const button = text("button", "", style);
+  button.disabled = !count;
+  button.setAttribute("aria-controls", "rows");
+  button.onclick = () => {
+    filter.value = filter.value === key ? "all" : key;
+    refresh();
+    el("reviewTitle").scrollIntoView({block:"nearest"});
+  };
+  buttons.set(key, button);
+  return button;
+}
+el("version").textContent = "오프라인 리포트 · " + report.evaluator.version;
+el("settings").textContent = ["발화 " + items.length + "개", options.rate_mode,
+  "Unicode " + (options.unicode_normalization || "변환 없음"),
+  options.rm_punctuation ? "문장부호 제거 (숫자 사이 점 유지)" : "문장부호 유지"].join("  ·  ");
+el("privacy").textContent = detail ? "원문과 ID 포함 · 공유 전 확인" : "원문과 ID 제외 · 자모 조각 포함";
+for (const metric of ["cer","wer","crr"]) el(metric).textContent = percent(metrics[metric].micro);
+el("substitutions").textContent = summary.hangul_substitutions + "건";
+el("coverage").textContent = "정렬된 한글 " + summary.aligned_hangul_pairs + "쌍 중 " +
+  summary.hangul_substitutions + "쌍에서 글자가 바뀌었습니다. 한 글자에서 여러 자모가 바뀔 수 있습니다.";
+el("edits").textContent = "기타 치환 " + summary.other_substitutions + "건  ·  문자 삭제 " +
+  metrics.cer.deletions + "건  ·  문자 삽입 " + metrics.cer.insertions + "건";
+el("normalization").textContent = "NFD·NFKD로 분해된 자모는 한글 음절 집계에서 제외됩니다. 조합형이 섞였다면 NFC 설정을 확인하세요.";
+for (const [key, name] of Object.entries(parts)) {
+  const count = summary.changed_positions[key];
+  addFilter(key, name + " 변화", row => allChanges(row).some(c => c.position === key));
+  const button = control(key, "position", count);
+  const track = text("span", "", "track");
+  const bar = text("span", "", "bar " + key);
+  bar.style.width = 100 * count / (summary.hangul_substitutions || 1) + "%";
+  button.title = name + " 변화 " + count + "건 / 한글 치환 " + summary.hangul_substitutions + "건";
+  track.append(bar);
+  button.append(text("span", name, key), track, text("strong", count + "건"));
+  el("positions").append(button);
+}
+confusions.forEach((c, index) => {
+  const key = "pair" + index;
+  addFilter(key, pairLabel(c), row => allChanges(row).some(change => pairLabel(change) === pairLabel(c)));
+  const button = control(key, "pair", c.count);
+  button.hidden = index >= 4;
+  button.append(text("span", parts[c.position], c.position), text("b", pairText(c)),
+    text("small", c.count + "건 / " + c.aligned_reference_count + "쌍"));
+  el("pairs").append(button);
+});
+if (confusions.length > 4) {
+  const more = el("more");
+  const setExpanded = expanded => {
+    Array.from(el("pairs").children).slice(4).forEach(b => { b.hidden = !expanded; });
+    more.textContent = expanded ? "상위 4개만 보기" : "나머지 " + (confusions.length - 4) + "개 보기";
+    more.setAttribute("aria-expanded", String(expanded));
+  };
+  more.hidden = false;
+  more.onclick = () => setExpanded(more.getAttribute("aria-expanded") !== "true");
+  setExpanded(false);
+}
+if (!confusions.length) el("pairs").append(text("div", "완성형 한글 사이의 치환이 없습니다.", "empty"));
+search.placeholder = detail ? "ID 또는 원문 검색" : "발화 번호 검색";
+const labels = [detail ? "ID" : "번호", detail ? "기준 문장" : "문자 편집", detail ? "인식 결과" : "자모 변화", "CER", "WER"];
+labels.forEach(label => el("labels").append(text("span", label)));
+function changesFor(row) {
+  const tags = text("span", "", "changes");
+  const unique = new Map(allChanges(row).map(c => [pairLabel(c), c.position]));
+  for (const [label, part] of unique) tags.append(text("span", label, "tag " + part));
+  if (!unique.size) tags.textContent = "해당 없음";
+  return tags;
+}
+function phrase(row, side) {
+  const raw = row[side];
+  const cell = text("span", "", "utterance");
+  const content = text("span", "", "phrase");
+  cell.append(content);
+  // Offsets refer to scored characters. Highlight raw text only when removing
+  // ASCII whitespace provides an exact one-to-one map to that sequence.
+  if (!raw || raw.replace(/[\t-\r ]/g, "") !== row["processed_" + side]) {
+    content.textContent = raw || "(빈 문장)";
+    return cell;
+  }
+  const marks = new Set(row.edits.filter(e => e[side]).map(e => e[side + "_position"]));
+  let index = 0, plain = "";
+  for (const ch of raw) {
+    if (/[\t-\r ]/.test(ch) || !marks.has(index++)) plain += ch;
+    else { content.append(plain, text("mark", ch)); plain = ""; }
+  }
+  content.append(plain);
+  return cell;
+}
+function alignment(row) {
+  const box = text("div", "", "alignment");
+  const left = Array.from(row.processed_reference);
+  let pos = 0;
+  function column(a,b,error) {
+    const pair = text("span", "", error ? "column error" : "column");
+    pair.append(text("span", a || "∅"), text("span", b || "∅"));
+    box.append(pair);
+  }
+  for (const e of row.edits) {
+    while (pos < left.length && pos < e.reference_position) { column(left[pos], left[pos], false); pos++; }
+    column(e.reference, e.hypothesis, true);
+    if (e.type !== "insert") pos++;
+  }
+  while (pos < left.length) { column(left[pos], left[pos], false); pos++; }
+  return box;
+}
+function describe(row) {
+  const body = text("div", "", "detail");
+  if (!row.edits.length) {
+    body.append(text("p", row.wer ? "채점한 글자는 같고 어절 경계가 다릅니다." : "채점한 글자와 어절이 모두 같습니다."));
+    return body;
+  }
+  if (detail) {
+    body.append(text("p", "채점한 문자 정렬 · 위는 기준, 아래는 인식 결과, ∅는 빈자리입니다.", "muted"), alignment(row));
+  }
+  for (const edit of row.edits) {
+    const line = text("div", "", "edit");
+    const location = edit.type === "insert" ? "인식 " + (edit.hypothesis_position + 1) : "기준 " + (edit.reference_position + 1);
+    line.append(text("span", location + "번째 글자 · " + types[edit.type], "muted"));
+    if (detail) line.append(text("strong", (edit.reference || "∅") + " → " + (edit.hypothesis || "∅")));
+    edit.changes.forEach(c => line.append(text("span", pairLabel(c), "tag " + c.position)));
+    body.append(line);
+  }
+  return body;
+}
+function entry(row) {
+  const block = text("details", "", "entry");
+  const title = text("summary", "", "grid");
+  const counts = Object.keys(types).map(key => {
+    const n = row.edits.filter(edit => edit.type === key).length;
+    return n ? types[key] + " " + n : "";
+  }).filter(Boolean).join(" · ");
+  title.append(text("span", detail ? row.id : row.number, "muted"),
+    detail ? phrase(row, "reference") : text("span", counts || "없음"),
+    detail ? phrase(row, "hypothesis") : changesFor(row),
+    text("span", percent(row.cer)), text("span", percent(row.wer)));
+  Array.from(title.children).forEach((cell, i) => { cell.dataset.label = labels[i]; });
+  block.append(title);
+  block.ontoggle = () => { if (block.open && block.children.length === 1) block.append(describe(row)); };
+  return block;
+}
+const size = 20;
+let page = 0, matches = [];
+function showPage() {
+  const rows = el("rows");
+  rows.replaceChildren(...matches.slice(page * size, (page + 1) * size).map(entry));
+  if (!matches.length) rows.append(text("div", "조건에 맞는 발화가 없습니다.", "empty"));
+  el("pagination").hidden = matches.length <= size;
+  el("page").textContent = (page + 1) + " / " + Math.ceil(matches.length / size);
+  el("previous").disabled = !page;
+  el("next").disabled = (page + 1) * size >= matches.length;
+}
+function refresh() {
+  const query = search.value.trim().toLowerCase();
+  const field = order.value;
+  matches = items.filter(row => filters.get(filter.value)(row) && (!query ||
+    (detail ? [row.id,row.reference,row.hypothesis].some(s => s.toLowerCase().includes(query))
+            : String(row.number) === query)));
+  if (field !== "number") matches.sort((a,b) => b[field] - a[field] || a.number - b.number);
+  el("total").textContent = matches.length + " / " + items.length + "개";
+  el("clear").hidden = filter.value === "all" && !query && field === "number";
+  buttons.forEach((button, key) => button.setAttribute("aria-pressed", String(filter.value === key)));
+  page = 0;
+  showPage();
+}
+filter.onchange = order.onchange = search.oninput = refresh;
+el("clear").onclick = () => {
+  search.value = ""; filter.value = "all"; order.value = "number"; refresh(); filter.focus();
+};
+function move(delta) {
+  page += delta;
+  showPage();
+  el("reviewTitle").scrollIntoView();
+  el("rows").querySelector("summary").focus({preventScroll:true});
+}
+el("previous").onclick = () => move(-1);
+el("next").onclick = () => move(1);
+refresh();
+</script>
+</body>
+</html>

@@ -10,6 +10,8 @@
 
 **띄어쓰기** 예제를 누르면 `부산 바다 → 부산바다`가 왜 CER 0%인지 보입니다. 내 문장도 브라우저 안에서 바로 채점합니다. 인터넷 연결 없이 쓰려면 내려받은 HTML 파일을 브라우저로 여세요.
 
+**[한글 오류 분석](#한글-오류-분석)**에서는 `밤 → 밥`처럼 받침이 바뀐 발화를 모아 볼 수 있습니다. [예제 리포트 다운로드](https://github.com/hyeonsangjeon/computing-Korean-STT-error-rates/releases/download/0.0.0.28/nlptutti-hangul.html)
+
 | 기준 → 음성 인식 결과 | CER | WER | CRR |
 | --- | ---: | ---: | ---: |
 | 오늘 날씨**가** 맑습니다 → 오늘 날씨**는** 맑습니다 | 11.11% | 33.33% | 89% |
@@ -23,7 +25,7 @@ CER는 띄어쓰기를 세지 않지만 바뀐 조사는 글자 하나의 치환
 `score`는 0.0.0.25부터 쓸 수 있습니다. 기준 문장과 인식 결과를 각각 UTF-8 파일로 저장하고 **같은 발화를 같은 줄**에 두세요. 인식 결과가 없는 줄도 지우지 않습니다.
 
 ```bash
-python -m pip install nlptutti==0.0.0.26
+python -m pip install nlptutti==0.0.0.28
 nlptutti score ref.txt hyp.txt
 ```
 
@@ -36,7 +38,7 @@ nlptutti score examples/score-ref.txt examples/score-hyp.txt
 
 위 세 발화의 전체(`micro`) 결과는 **CER 0.111111, WER 0.571429, CRR 0.890000**입니다. CLI의 단위는 비율(`1 = 100%`)입니다. `micro`는 편집 횟수를 합친 결과이고, `macro`는 발화별 점수의 단순 평균입니다.
 
-JSON 저장, ID로 정렬하는 CSV·JSONL, 입력 오류는 [단일 평가 사용법](https://github.com/hyeonsangjeon/computing-Korean-STT-error-rates/blob/0.0.0.26/docs/score.md)을 참고하세요.
+JSON 저장, ID로 정렬하는 CSV·JSONL, 입력 오류는 [단일 평가 사용법](https://github.com/hyeonsangjeon/computing-Korean-STT-error-rates/blob/0.0.0.28/docs/score.md)을 참고하세요.
 
 ### Python에서 평가하기
 
@@ -55,6 +57,21 @@ print(result["substitutions"])       # 1
 
 CER와 WER는 낮을수록 좋고 완전 일치는 `0.0`입니다. CRR은 높을수록 좋고
 완전 일치는 `1.0`입니다.
+
+## 한글 오류 분석
+
+`밤 → 밥`과 `꽃 → 곳`은 모두 한 글자 치환입니다. 첫 예에서는 받침만 바뀌고, 둘째 예에서는 초성(`ㄲ → ㄱ`)과 받침(`ㅊ → ㅅ`)이 함께 바뀝니다. `inspect`는 기존 CER·WER·CRR과 함께 자모별 변화 횟수를 보여줍니다.
+
+```bash
+nlptutti inspect --demo --output demo.html
+nlptutti inspect ref.txt hyp.txt --output report.html
+```
+
+`demo.html`을 브라우저에서 열고 **받침 ㅁ → ㅂ**을 선택하세요. 합성 예문 12개 중 `밤 → 밥`, `남 → 납`, `금 → 급`이 나온 세 문장이 남습니다. 행을 펼치면 바뀐 글자의 위치도 보입니다.
+
+[![한글 오류 분석에서 받침 ㅁ이 ㅂ으로 바뀐 세 발화를 고른 화면](https://raw.githubusercontent.com/hyeonsangjeon/computing-Korean-STT-error-rates/0.0.0.28/pic/hangul-report.png)](https://github.com/hyeonsangjeon/computing-Korean-STT-error-rates/blob/0.0.0.28/docs/hangul.md)
+
+내 파일로 만든 리포트에는 기본적으로 원문과 ID가 빠집니다. **자모 조각과 발화별 점수는 남습니다.** 원문을 함께 확인하려면 `--include-transcripts`를 지정하세요. [Python 예제와 집계 기준](https://github.com/hyeonsangjeon/computing-Korean-STT-error-rates/blob/0.0.0.28/docs/hangul.md)
 
 ## 계산식
 

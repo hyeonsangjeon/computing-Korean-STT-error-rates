@@ -7,8 +7,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nlptutti"
-version = "0.0.0.27"
-description = "Korean STT CER, WER, and CRR metrics with explicit normalization and reproducible reports"
+version = "0.0.0.28"
+description = "Korean STT evaluation with CER, WER, CRR, Hangul jamo error analysis and offline HTML reports"
 readme = "README.md"
 dynamic = ["license"]
 authors = [
@@ -37,6 +37,8 @@ keywords = [
     "WER",
     "CRR",
     "Korean text normalization",
+    "Hangul",
+    "jamo",
     "Unicode normalization",
     "speech recognition",
     "transcript evaluation",
@@ -65,4 +67,4 @@ include = ["nlptutti*"]
 exclude = ["test*", "pic*"]
 
 [tool.setuptools.package-data]
-nlptutti = ["*.txt", "*.md", "*.json", "py.typed"]
+nlptutti = ["*.txt", "*.md", "*.json", "hangul.html", "py.typed"]

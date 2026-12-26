@@ -8,7 +8,7 @@ Python 3.8 지원과 `jiwer>=3,<5` 선언을 유지합니다. 모든 OS와 Pytho
 | Linux | 3.8~3.14 | 해당 환경에서 설치 가능한 최신 `<5` | 소스·sdist 테스트, wheel/sdist 설치 smoke |
 | Linux | 3.8 | 3.0.0 하한 | 격리 wheel 전체 테스트·CLI |
 | Linux | 3.12 | 최신 3.x | 격리 wheel 전체 테스트·CLI |
-| Windows, macOS | 3.12 | 최신 4.x | 격리 wheel 전체 테스트·CLI |
+| Windows, macOS 26 (Intel) | 3.12 | 최신 4.x | 격리 wheel 전체 테스트·CLI |
 
 대표 OS 검사는 한글·공백 경로, UTF-8, CRLF 입력과 기존 파일 교체를 포함합니다.
 OS별 모든 Python·jiwer 조합을 보증한다는 뜻은 아닙니다. resolver가 호환되지

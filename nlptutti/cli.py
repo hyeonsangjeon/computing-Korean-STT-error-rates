@@ -9,10 +9,11 @@ from typing import Dict, Mapping, NoReturn, Optional, Sequence, Tuple
 
 from nlptutti._json import load_json
 from nlptutti.comparison import TextCollection, compare_systems
+from nlptutti.hangul import inspect_hangul, render_hangul_html
 from nlptutti.manifest import load_comparison_manifest, load_evaluation_config, read_json_file
 from nlptutti.quality_gate import evaluate_quality_gate
 from nlptutti.reporting import _write_atomic, render_comparison_json, write_comparison_bundle
-from nlptutti.score import build_score_report, load_score_inputs, render_score_text
+from nlptutti.score import ScoreInputs, build_score_report, load_score_inputs, render_score_text
 
 
 def _item_list_to_mapping(values: object, field_name: str) -> Dict[str, str]:
@@ -75,8 +76,54 @@ def _add_metric_options(parser: argparse.ArgumentParser) -> None:
                         help="선택 시에만 유니코드 정규화")
     parser.add_argument("--keep-punctuation", action="store_true",
                         help="모든 문장부호를 유지 (기본: 숫자 사이의 점만 보존하고 나머지 문장부호 제거)")
+
+
+def _add_diagnostic_option(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--diagnostic-profile", choices=("korean-v1",),
                         help="선택 진단 추가 (JSON에 오류 문자 조각이 포함될 수 있음)")
+
+
+def _paired_files(arguments: argparse.Namespace) -> ScoreInputs:
+    inputs = load_score_inputs(arguments.reference, arguments.hypothesis, arguments.input_format)
+    output = arguments.output
+    if output is not None and output.exists() and any(
+        output.samefile(path) for path in (arguments.reference, arguments.hypothesis)
+    ):
+        raise ValueError("결과를 입력 파일에 덮어쓸 수 없습니다. 다른 --output 경로를 지정하세요.")
+    return inputs
+
+
+def _inspect(arguments: argparse.Namespace) -> None:
+    output = arguments.output
+    if arguments.demo:
+        if arguments.reference or arguments.hypothesis or arguments.input_format:
+            raise ValueError("--demo와 입력 파일 또는 --input-format을 함께 쓸 수 없습니다.")
+        data = pkgutil.get_data("nlptutti", "hangul_sample.json")
+        if data is None:
+            raise ValueError("설치본에 한글 예제가 없습니다.")
+        pairs = json.loads(data.decode("utf-8"))
+        inputs = ScoreInputs("demo", [row["id"] for row in pairs],
+                             [row["reference"] for row in pairs], [row["hypothesis"] for row in pairs])
+    else:
+        if not arguments.reference or not arguments.hypothesis:
+            raise ValueError("기준과 인식 결과 파일을 모두 지정하거나 --demo를 사용하세요.")
+        inputs = _paired_files(arguments)
+    report = inspect_hangul(
+        inputs.references, inputs.hypotheses, ids=inputs.ids, rate_mode=arguments.rate_mode,
+        rm_punctuation=not arguments.keep_punctuation, unicode_normalization=arguments.unicode_normalization,
+        include_transcripts=arguments.include_transcripts or arguments.demo,
+    )
+    if output is not None and output.suffix.lower() == ".html":
+        serialized = render_hangul_html(report)
+    elif output is None or output.suffix.lower() == ".json":
+        serialized = json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2, sort_keys=True) + "\n"
+    else:
+        raise ValueError("--output 파일 이름은 .html 또는 .json으로 끝나야 합니다.")
+    if output is None:
+        sys.stdout.write(serialized)
+    else:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        _write_atomic(output, serialized)
 
 
 class _CommandParser(argparse.ArgumentParser):
@@ -102,6 +149,19 @@ def _build_parser() -> argparse.ArgumentParser:
     score.add_argument("--output", type=Path, help="표준 출력 대신 UTF-8 파일에 저장")
     score.add_argument("--include-items", action="store_true", help="발화별 ID와 점수 포함 (원문 제외)")
     _add_metric_options(score)
+    _add_diagnostic_option(score)
+    inspect = subparsers.add_parser(
+        "inspect", help="한글 초성·중성·받침 변화와 발화별 오류를 HTML 또는 JSON으로 저장",
+        allow_abbrev=False,
+        description="한글 치환을 분석합니다. 기본 결과에도 자모 조각과 발화별 점수가 남습니다.",
+    )
+    inspect.add_argument("reference", nargs="?", type=Path, metavar="기준파일")
+    inspect.add_argument("hypothesis", nargs="?", type=Path, metavar="인식파일")
+    inspect.add_argument("--input-format", choices=("text", "csv", "jsonl"))
+    inspect.add_argument("--output", type=Path, help="오프라인 .html 또는 .json 파일 (생략 시 JSON 표준 출력)")
+    inspect.add_argument("--include-transcripts", action="store_true", help="원문과 발화 ID 포함. 공유 전 개인정보 확인")
+    inspect.add_argument("--demo", action="store_true", help="설치본의 합성 예제를 원문과 함께 분석")
+    _add_metric_options(inspect)
     sample = subparsers.add_parser("sample", help="emit the installed version's offline example corpus")
     sample.add_argument("--output", type=Path, help="write UTF-8 JSON instead of standard output")
     gate = subparsers.add_parser("gate", help="check an existing report against explicit quality limits")
@@ -129,6 +189,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="write report.json and report.md to this directory",
     )
     _add_metric_options(compare)
+    _add_diagnostic_option(compare)
     compare.add_argument(
         "--privacy-mode",
         choices=("aggregate", "detailed"),
@@ -167,13 +228,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 2
 
     try:
+        if arguments.command == "inspect":
+            _inspect(arguments)
+            return 0
         if arguments.command == "score":
-            inputs = load_score_inputs(arguments.reference, arguments.hypothesis, arguments.input_format)
+            inputs = _paired_files(arguments)
             output = arguments.output
-            if output is not None and output.exists() and any(
-                output.samefile(path) for path in (arguments.reference, arguments.hypothesis)
-            ):
-                raise ValueError("결과를 입력 파일에 덮어쓸 수 없습니다. 다른 --output 경로를 지정하세요.")
             result = build_score_report(
                 inputs, rm_punctuation=not arguments.keep_punctuation, rate_mode=arguments.rate_mode,
                 unicode_normalization=arguments.unicode_normalization,

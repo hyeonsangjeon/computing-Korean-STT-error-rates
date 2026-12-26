@@ -141,6 +141,7 @@ jobs:
           smoke_dir="$(mktemp -d)"
           cd "${smoke_dir}"
           python "${GITHUB_WORKSPACE}/.github/scripts/smoke_installed_package.py"
+          nlptutti inspect --demo --output "${GITHUB_WORKSPACE}/nlptutti-hangul.html"
 
       - name: Check whether this version needs publication
         id: pypi
@@ -249,6 +250,15 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Upload the standalone example separately from PyPI distributions
+        if: steps.pypi.outputs.publish == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: hangul-example-${{ steps.verify.outputs.version }}
+          path: nlptutti-hangul.html
+          if-no-files-found: error
+          retention-days: 7
+
   github-release:
     name: Create GitHub Release ${{ needs.build.outputs.version }}
     needs: build
@@ -262,6 +272,11 @@ jobs:
         with:
           name: python-distributions-${{ needs.build.outputs.version }}
           path: dist
+
+      - name: Download the example produced by the installed wheel
+        uses: actions/download-artifact@v8
+        with:
+          name: hangul-example-${{ needs.build.outputs.version }}
 
       - name: Create release from the tested main revision
         env:
@@ -280,7 +295,7 @@ jobs:
           if gh release view "${VERSION}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             echo "GitHub Release ${VERSION} already exists; keeping its existing assets."
           else
-            gh release create "${VERSION}" dist/* \
+            gh release create "${VERSION}" dist/* nlptutti-hangul.html \
               --repo "${GITHUB_REPOSITORY}" \
               --target "${SOURCE_SHA}" \
               --title "nlptutti ${VERSION}" \

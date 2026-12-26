@@ -13,6 +13,7 @@ from nlptutti.asr_metrics import (
 from nlptutti.entity_metrics import evaluate_entities
 from nlptutti.comparison_types import COMPARISON_SCHEMA, ComparisonReport
 from nlptutti.comparison import compare_systems
+from nlptutti.hangul import HANGUL_SCHEMA, inspect_hangul, render_hangul_html
 from nlptutti.reporting import (
     render_comparison_json,
     render_comparison_markdown,
@@ -33,6 +34,7 @@ __all__ = [
     "COMPLEX_JOSA",
     "COMPARISON_SCHEMA",
     "DIAGNOSTIC_SCHEMA",
+    "HANGUL_SCHEMA",
     "ComparisonReport",
     "KOREAN_DIAGNOSTIC_PROFILE",
     "TranscriptFormatError",
@@ -47,11 +49,13 @@ __all__ = [
     "get_cer",
     "get_crr",
     "get_wer",
+    "inspect_hangul",
     "make_keyword_pattern",
     "parse_provider_transcript",
     "parse_transcript",
     "render_comparison_json",
     "render_comparison_markdown",
+    "render_hangul_html",
     "write_comparison_bundle",
     "validate_comparison_report",
 ]

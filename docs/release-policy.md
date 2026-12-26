@@ -93,6 +93,10 @@ matrix가 성공한 동일 SHA를 checkout해 wheel/sdist를 다시 검증하고
 Release를 만든 뒤, `pypi` environment에서 OIDC `id-token: write` 권한으로
 PyPI에 게시합니다. 장기 `PYPI_API_TOKEN`을 다시 도입하지 않습니다.
 
+`0.0.0.28`부터 설치한 wheel로 `nlptutti inspect --demo`를 실행해 합성 예제
+`nlptutti-hangul.html`을 GitHub Release에 첨부합니다. 이 파일은 별도
+artifact로 전달해 PyPI 업로드 폴더에는 wheel과 sdist만 남깁니다.
+
 같은 version이 이미 PyPI에 있으면 다시 업로드하지 않습니다. README와 PyPI
 description이 다르거나 package 파일이 tag 이후 바뀌었으면 version bump 없이
 배포를 진행하지 않습니다.

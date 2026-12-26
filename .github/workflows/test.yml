@@ -95,7 +95,8 @@ jobs:
           - os: windows-latest
             python: "3.12"
             jiwer: "jiwer>=4,<5"
-          - os: macos-latest
+          # Hosted macOS arm64 capacity has repeatedly timed out before checkout.
+          - os: macos-26-intel
             python: "3.12"
             jiwer: "jiwer>=4,<5"
     env:

@@ -1,11 +1,13 @@
 # STT 결과 한 개 평가하기
 
-`python -m pip install nlptutti==0.0.0.26`로 설치합니다. **기준 문장(ref)을 먼저**, 음성 인식 결과(hyp)를 두 번째에 넣습니다.
+`python -m pip install nlptutti==0.0.0.28`로 설치합니다. **기준 문장(ref)을 먼저**, 음성 인식 결과(hyp)를 두 번째에 넣습니다.
 
 ```bash
 nlptutti score ref.txt hyp.txt
 nlptutti score ref.txt hyp.txt --rate-mode standard --format json --output score.json
 ```
+
+초성·중성·받침 중 어디가 자주 바뀌는지 살펴보려면 같은 두 파일로 [한글 오류 분석](hangul.md)을 실행하세요. `nlptutti inspect ref.txt hyp.txt --output report.html`로 발화별 결과를 브라우저에서 볼 수 있습니다.
 
 기본 출력은 사람이 읽는 한국어 요약입니다. CER·WER는 낮을수록, CRR은 높을수록 원문 표기와 가깝습니다. 기본값은 `normalized`, Unicode 변환 없음, 숫자 사이 점을 제외한 문장부호 제거입니다. 점수에 이름·금액 사전을 사용하지 않습니다.
 

@@ -1,0 +1,14 @@
+[
+  {"id":"U01","reference":"오늘 밤 기차로 출발합니다","hypothesis":"오늘 밥 기차로 출발합니다"},
+  {"id":"U02","reference":"다음 역은 강남입니다","hypothesis":"다음 역은 강납입니다"},
+  {"id":"U03","reference":"지금 문을 닫아 주세요","hypothesis":"지급 문을 닫아 주세요"},
+  {"id":"U04","reference":"배가 도착했어요","hypothesis":"베가 도착했어요"},
+  {"id":"U05","reference":"새 표를 끊었어요","hypothesis":"세 표를 끊었어요"},
+  {"id":"U06","reference":"불을 켜 주세요","hypothesis":"풀을 켜 주세요"},
+  {"id":"U07","reference":"산길로 갑니다","hypothesis":"사길로 갑니다"},
+  {"id":"U08","reference":"부산 바다","hypothesis":"부산바다"},
+  {"id":"U09","reference":"요금은 3.5만 원입니다","hypothesis":"요금은 35만 원입니다"},
+  {"id":"U10","reference":"내일 출발합니다","hypothesis":"내일 꼭 출발합니다"},
+  {"id":"U11","reference":"꽃을 샀습니다","hypothesis":"곳을 샀습니다"},
+  {"id":"U12","reference":"서울역에 도착했습니다","hypothesis":"서울역에 도착했습니다"}
+]
